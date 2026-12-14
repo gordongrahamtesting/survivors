@@ -23,7 +23,7 @@ class _GameScreenState extends State<GameScreen> {
   final _focus = FocusNode();
   final _enemies = <Enemy>[];
   bool _gameStarted = false;
-  
+
   // Gamepad stream subscription and tracking variables
   StreamSubscription<NormalizedGamepadEvent>? _gamepadSubscription;
   double _leftStickX = 0.0;
@@ -116,6 +116,7 @@ class _GameScreenState extends State<GameScreen> {
       _py = 0,
       _elapsed = 0,
       _spawnClock = 0,
+      _healingClock = 0,
       _swingTimer = 0,
       _swingAngle = 0,
       _hitTimer = 0,
@@ -139,7 +140,8 @@ class _GameScreenState extends State<GameScreen> {
 
   int _maxHp() => 100 + (_weaponLevels['Lucky Sweater'] ?? 0) * 8;
 
-  int _xpToLevel() => 52 + _level * 25;
+  int _xpToLevel() =>
+      48 + math.min(_level, 20) * 20 + math.max(0, _level - 20) * 12;
 
   int _pressureStage() {
     if (_elapsed >= 19 * 60) return 4;
@@ -151,9 +153,9 @@ class _GameScreenState extends State<GameScreen> {
 
   double _enemyHealth() =>
       18 +
-      _pressureStage() * 12 +
-      math.max(0, _level - 4) * 10 +
-      math.max(0, _elapsed - 90) / 60 * 8;
+      _pressureStage() * 8 +
+      math.min(16, math.max(0, _level - 4)) * 4 +
+      math.max(0, _elapsed - 180) / 60 * 4;
 
   void _dropOrb(double x, double y) {
     final roll = _random.nextDouble();
@@ -266,8 +268,11 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  int _scaledDamage(int baseDamage) =>
-      (baseDamage * (1 + math.max(0, _level - 1) * .015)).round();
+  int _scaledDamage(int baseDamage) {
+    final levelBonus = math.max(0, _level - 1) * .015;
+    final powerBonus = (_weaponLevels['Polished Cane'] ?? 0) * .06;
+    return (baseDamage * (1 + levelBonus + powerBonus)).round();
+  }
 
   @override
   void initState() {
@@ -287,14 +292,27 @@ class _GameScreenState extends State<GameScreen> {
         // 1. Handle Upgrade Selection Screen
         if (_levelUp) {
           if (event.button == GamepadButton.dpadLeft && event.value != 0) {
-            _selectedUpgradeIndex = (_selectedUpgradeIndex - 1).clamp(0, _upgradeChoices.length - 1);
-          } else if (event.button == GamepadButton.dpadRight && event.value != 0) {
-            _selectedUpgradeIndex = (_selectedUpgradeIndex + 1).clamp(0, _upgradeChoices.length - 1);
+            _selectedUpgradeIndex = (_selectedUpgradeIndex - 1).clamp(
+              0,
+              _upgradeChoices.length - 1,
+            );
+          } else if (event.button == GamepadButton.dpadRight &&
+              event.value != 0) {
+            _selectedUpgradeIndex = (_selectedUpgradeIndex + 1).clamp(
+              0,
+              _upgradeChoices.length - 1,
+            );
           } else if (event.axis == GamepadAxis.leftStickX) {
             if (event.value < -0.5 && _leftStickX >= -0.5) {
-              _selectedUpgradeIndex = (_selectedUpgradeIndex - 1).clamp(0, _upgradeChoices.length - 1);
+              _selectedUpgradeIndex = (_selectedUpgradeIndex - 1).clamp(
+                0,
+                _upgradeChoices.length - 1,
+              );
             } else if (event.value > 0.5 && _leftStickX <= 0.5) {
-              _selectedUpgradeIndex = (_selectedUpgradeIndex + 1).clamp(0, _upgradeChoices.length - 1);
+              _selectedUpgradeIndex = (_selectedUpgradeIndex + 1).clamp(
+                0,
+                _upgradeChoices.length - 1,
+              );
             }
             _leftStickX = event.value;
           } else if (event.button == GamepadButton.a && event.value != 0) {
@@ -302,7 +320,7 @@ class _GameScreenState extends State<GameScreen> {
               _chooseUpgrade(_upgradeChoices[_selectedUpgradeIndex]);
             }
           }
-        } 
+        }
         // 2. Handle Normal Gameplay Inputs
         else {
           if (event.axis == GamepadAxis.leftStickX) {
@@ -310,13 +328,21 @@ class _GameScreenState extends State<GameScreen> {
           } else if (event.axis == GamepadAxis.leftStickY) {
             _leftStickY = event.value;
           } else if (event.button == GamepadButton.dpadLeft) {
-            event.value != 0 ? _keys.add(LogicalKeyboardKey.arrowLeft) : _keys.remove(LogicalKeyboardKey.arrowLeft);
+            event.value != 0
+                ? _keys.add(LogicalKeyboardKey.arrowLeft)
+                : _keys.remove(LogicalKeyboardKey.arrowLeft);
           } else if (event.button == GamepadButton.dpadRight) {
-            event.value != 0 ? _keys.add(LogicalKeyboardKey.arrowRight) : _keys.remove(LogicalKeyboardKey.arrowRight);
+            event.value != 0
+                ? _keys.add(LogicalKeyboardKey.arrowRight)
+                : _keys.remove(LogicalKeyboardKey.arrowRight);
           } else if (event.button == GamepadButton.dpadUp) {
-            event.value != 0 ? _keys.add(LogicalKeyboardKey.arrowUp) : _keys.remove(LogicalKeyboardKey.arrowUp);
+            event.value != 0
+                ? _keys.add(LogicalKeyboardKey.arrowUp)
+                : _keys.remove(LogicalKeyboardKey.arrowUp);
           } else if (event.button == GamepadButton.dpadDown) {
-            event.value != 0 ? _keys.add(LogicalKeyboardKey.arrowDown) : _keys.remove(LogicalKeyboardKey.arrowDown);
+            event.value != 0
+                ? _keys.add(LogicalKeyboardKey.arrowDown)
+                : _keys.remove(LogicalKeyboardKey.arrowDown);
           }
         }
 
@@ -331,10 +357,9 @@ class _GameScreenState extends State<GameScreen> {
                 });
               },
             );
-            setState(() =>_gameStarted = true);
+            setState(() => _gameStarted = true);
             _focus.requestFocus();
-          } else
-          if (!_gameOver && !_won && !_levelUp) {
+          } else if (!_gameOver && !_won && !_levelUp) {
             _paused = !_paused;
           }
         }
@@ -389,6 +414,15 @@ class _GameScreenState extends State<GameScreen> {
       _shockwaves.removeWhere((shockwave) => shockwave.life <= 0);
       final slipperRank = _weaponLevels['Comfy Slippers'] ?? 0;
       final speed = .0065 + slipperRank * .0007;
+      final firstAidRank = _weaponLevels['First Aid Tin'] ?? 0;
+      if (firstAidRank > 0) {
+        _healingClock += .032;
+        final healingInterval = 9.0 - firstAidRank;
+        if (_healingClock >= healingInterval) {
+          _hp = math.min(_maxHp(), _hp + 1);
+          _healingClock -= healingInterval;
+        }
+      }
 
       // Keyboard & D-Pad Movement inputs
       if (_keys.contains(LogicalKeyboardKey.keyW) ||
@@ -420,14 +454,18 @@ class _GameScreenState extends State<GameScreen> {
       final difficultyLevel = math.max(0, _level - 1);
       final pressureStage = _pressureStage();
       final spawnInterval = math.max(
-        .3,
-        1.05 - _elapsed / 105 - difficultyLevel * .05 - pressureStage * .08,
+        .55,
+        1.25 -
+            _elapsed / 500 -
+            math.min(difficultyLevel, 18) * .018 -
+            pressureStage * .04,
       );
       if (_spawnClock > spawnInterval) {
         _spawnClock = 0;
-        final maxEnemies = 58 + difficultyLevel * 5 + pressureStage * 12;
+        final maxEnemies =
+            36 + math.min(difficultyLevel, 12) * 2 + pressureStage * 5;
         final spawns = math.min(
-          3 + difficultyLevel ~/ 2 + pressureStage * 3,
+          1 + math.min(difficultyLevel, 18) ~/ 6 + pressureStage,
           maxEnemies - _enemies.length,
         );
         for (var spawn = 0; spawn < spawns; spawn++) {
@@ -447,7 +485,7 @@ class _GameScreenState extends State<GameScreen> {
         final dx = _px - enemy.x, dy = _py - enemy.y;
         final d = math.sqrt(dx * dx + dy * dy);
         if (d > playerContactRadius) {
-          final enemySpeed = .00220 + difficultyLevel * .00008;
+          final enemySpeed = .0021 + math.min(difficultyLevel, 18) * .000035;
           var nextX = enemy.x;
           var nextY = enemy.y;
           if (enemy.trajectoryOnly && d > .28) {
@@ -488,7 +526,9 @@ class _GameScreenState extends State<GameScreen> {
         } else if (enemy.contactCooldown == 0) {
           final contactDamage = math.max(
             1,
-            3 + difficultyLevel ~/ 3 - (_weaponLevels['Lucky Sweater'] ?? 0),
+            2 +
+                math.min(difficultyLevel, 18) ~/ 5 -
+                (_weaponLevels['Lucky Sweater'] ?? 0),
           );
           _hp = math.max(0, _hp - contactDamage);
           _hitTimer = .2;
@@ -513,7 +553,7 @@ class _GameScreenState extends State<GameScreen> {
             if (enemy.hp <= 0) {
               _dropOrb(enemy.x, enemy.y);
               _kills++;
-              _xp += 5;
+              _xp += 4;
             }
           }
         }
@@ -547,7 +587,9 @@ class _GameScreenState extends State<GameScreen> {
         final isRadio = weaponDefinition.attack == WeaponAttack.radio;
         final isProjectile =
             weaponDefinition.attack == WeaponAttack.candy ||
-            weaponDefinition.attack == WeaponAttack.noisy;
+            weaponDefinition.attack == WeaponAttack.noisy ||
+            weaponDefinition.attack == WeaponAttack.birdseed;
+        final isNewspaper = weaponDefinition.attack == WeaponAttack.newspaper;
         if (isProjectile) {
           final reserved = _shots
               .map((shot) => shot.target)
@@ -586,7 +628,10 @@ class _GameScreenState extends State<GameScreen> {
         if (cooldown > 0) continue;
         final range = weaponDefinition.range;
         final canFire =
-            isHose || isRadio || (target != null && (!isCane || best < range));
+            isHose ||
+            isRadio ||
+            isNewspaper ||
+            (target != null && (!isCane || best < range));
         if (canFire) {
           final firingTarget = target;
           if (isCane) {
@@ -616,13 +661,27 @@ class _GameScreenState extends State<GameScreen> {
                 if (enemy.hp <= 0) {
                   _dropOrb(enemy.x, enemy.y);
                   _kills++;
-                  _xp += 5;
+                  _xp += 4;
                 }
               }
             }
           } else if (isHose) {
             for (var direction = 0; direction < 8; direction++) {
               final angle = -math.pi / 2 + direction * math.pi / 4;
+              _shots.add(
+                Shot(
+                  _px,
+                  _py,
+                  math.cos(angle) * weaponDefinition.projectileSpeed,
+                  math.sin(angle) * weaponDefinition.projectileSpeed,
+                  weapon,
+                ),
+              );
+            }
+          } else if (isNewspaper) {
+            for (var sheet = 0; sheet < 10; sheet++) {
+              final angle =
+                  -math.pi / 2 + sheet * math.pi * 2 / 10 + _elapsed * .35;
               _shots.add(
                 Shot(
                   _px,
@@ -650,7 +709,7 @@ class _GameScreenState extends State<GameScreen> {
               if (enemy.hp <= 0) {
                 _dropOrb(enemy.x, enemy.y);
                 _kills++;
-                _xp += 5;
+                _xp += 4;
               }
             }
           } else {
@@ -676,7 +735,7 @@ class _GameScreenState extends State<GameScreen> {
                   if (enemy.hp <= 0) {
                     _dropOrb(enemy.x, enemy.y);
                     _kills++;
-                    _xp += 5;
+                    _xp += 4;
                   }
                 }
               }
@@ -738,7 +797,7 @@ class _GameScreenState extends State<GameScreen> {
               if (enemy.hp <= 0) {
                 _dropOrb(enemy.x, enemy.y);
                 _kills++;
-                _xp += 5;
+                _xp += 4;
               }
               break;
             }
@@ -792,7 +851,7 @@ class _GameScreenState extends State<GameScreen> {
             if (enemy.hp <= 0) {
               _dropOrb(enemy.x, enemy.y);
               _kills++;
-              _xp += 5;
+              _xp += 4;
             }
             shot.life = 0;
           }
@@ -893,6 +952,7 @@ class _GameScreenState extends State<GameScreen> {
       _py = 0;
       _elapsed = 0;
       _spawnClock = 0;
+      _healingClock = 0;
       _swingTimer = 0;
       _hitTimer = 0;
       _trolleyAngle = 0;
@@ -948,16 +1008,17 @@ class _GameScreenState extends State<GameScreen> {
             onKeyEvent: (event) {
               if (event is KeyDownEvent) _keys.add(event.logicalKey);
               if (event is KeyUpEvent) _keys.remove(event.logicalKey);
-              if ((event.logicalKey == LogicalKeyboardKey.space || event.logicalKey == LogicalKeyboardKey.enter) &&
-              event is KeyDownEvent) {
+              if ((event.logicalKey == LogicalKeyboardKey.space ||
+                      event.logicalKey == LogicalKeyboardKey.enter) &&
+                  event is KeyDownEvent) {
                 setState(() {
                   if (!_gameStarted) {
                     _gameStarted = true;
-                    } else {
-                      _paused = !_paused;
-                    }
-                  });
-                }
+                  } else {
+                    _paused = !_paused;
+                  }
+                });
+              }
             },
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -1013,7 +1074,9 @@ class _GameScreenState extends State<GameScreen> {
                                 weapon != 'Reading Glasses' &&
                                 weapon != 'Helping Hand' &&
                                 weapon != 'Lucky Sweater' &&
-                                weapon != 'Silver Watch',
+                                weapon != 'Silver Watch' &&
+                                weapon != 'First Aid Tin' &&
+                                weapon != 'Polished Cane',
                           )
                           .toList(),
                       cooldowns: {

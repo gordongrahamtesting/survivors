@@ -533,6 +533,47 @@ class ArenaPainter extends CustomPainter {
           4,
           Paint()..color = const Color(0xffd5f7ff).withValues(alpha: phase),
         );
+      } else if (shot.weapon == 'Birdseed Satchel') {
+        final seed = Paint()
+          ..color = const Color(0xffc7d27b).withValues(alpha: phase);
+        canvas.drawCircle(
+          p,
+          11 + phase * 3,
+          Paint()
+            ..color = const Color(0xffc7d27b).withValues(alpha: .14 * phase),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: p, width: 13, height: 8),
+          seed,
+        );
+        canvas.drawCircle(
+          p + const Offset(-3, -1),
+          2,
+          Paint()..color = const Color(0xfff1e3aa).withValues(alpha: phase),
+        );
+        canvas.drawCircle(
+          p + const Offset(4, 2),
+          1.5,
+          Paint()..color = const Color(0xfff1e3aa).withValues(alpha: phase),
+        );
+      } else if (shot.weapon == 'Newspaper Whirl') {
+        canvas.save();
+        canvas.translate(p.dx, p.dy);
+        canvas.rotate((1 - shot.life) * 14);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: 17, height: 12),
+            const Radius.circular(2),
+          ),
+          Paint()..color = const Color(0xffe6e1d3).withValues(alpha: phase),
+        );
+        final ink = Paint()
+          ..color = const Color(0xff62615a).withValues(alpha: phase)
+          ..strokeWidth = 1.2;
+        canvas.drawLine(const Offset(-5, -2), const Offset(5, -2), ink);
+        canvas.drawLine(const Offset(-5, 1), const Offset(4, 1), ink);
+        canvas.drawLine(const Offset(-5, 4), const Offset(2, 4), ink);
+        canvas.restore();
       } else if (shot.weapon == 'Bingo Blaster') {
         canvas.drawCircle(
           p,

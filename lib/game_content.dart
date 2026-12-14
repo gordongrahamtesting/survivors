@@ -1,5 +1,16 @@
 enum ContentKind { weapon, passive, enemy }
-enum WeaponAttack { cane, candy, noisy, radio, tea, bingo, hose, trolley }
+enum WeaponAttack {
+  cane,
+  candy,
+  noisy,
+  radio,
+  tea,
+  bingo,
+  hose,
+  trolley,
+  birdseed,
+  newspaper,
+}
 
 class ContentDefinition {
   const ContentDefinition({
@@ -55,11 +66,15 @@ class GameContent {
     WeaponDefinition(name: 'Pocket Radio', icon: '♫', label: 'RADIO', attack: WeaponAttack.radio, cooldown: 12, range: 1.7, damage: 10, hitRadius: .06),
     WeaponDefinition(name: 'Bingo Blaster', icon: '✦', label: 'BINGO', attack: WeaponAttack.bingo, cooldown: 3.5, range: 2, damage: 22),
     WeaponDefinition(name: 'Garden Hose', icon: '≈', label: 'HOSE', attack: WeaponAttack.hose, cooldown: 4.5, damage: 24, hitRadius: .05),
+    WeaponDefinition(name: 'Birdseed Satchel', icon: '❋', label: 'SEEDS', attack: WeaponAttack.birdseed, cooldown: 2.8, damage: 22, projectileSpeed: .011),
+    WeaponDefinition(name: 'Newspaper Whirl', icon: '▤', label: 'NEWS', attack: WeaponAttack.newspaper, cooldown: 6, damage: 18, projectileSpeed: .008, hitRadius: .045),
     PassiveDefinition(name: 'Comfy Slippers', icon: '靴', label: 'SPEED'),
     PassiveDefinition(name: 'Reading Glasses', icon: '⌕', label: 'FOCUS'),
     PassiveDefinition(name: 'Helping Hand', icon: '☝', label: 'MAGNET'),
     PassiveDefinition(name: 'Lucky Sweater', icon: '♥', label: 'SWEATER'),
     PassiveDefinition(name: 'Silver Watch', icon: '◷', label: 'WATCH'),
+    PassiveDefinition(name: 'First Aid Tin', icon: '✚', label: 'HEAL'),
+    PassiveDefinition(name: 'Polished Cane', icon: '⌁', label: 'POWER'),
   ];
 
   static List<String> get upgradeNames => definitions

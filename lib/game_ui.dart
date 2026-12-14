@@ -164,7 +164,8 @@ class WeaponBar extends StatelessWidget {
 
   double _duration(String weapon) {
     if (weapon == 'Canvas Trolleys') return 10;
-    return 2;
+    final definition = GameContent.find(weapon);
+    return definition is WeaponDefinition ? definition.cooldown : 2;
   }
 
   String _icon(String weapon) {
@@ -218,6 +219,10 @@ class WeaponBar extends StatelessWidget {
                     ? const Color(0xff9ca8d4)
                     : weapon == 'Pocket Radio'
                     ? const Color(0xffd4b35e)
+                    : weapon == 'Birdseed Satchel'
+                    ? const Color(0xffc7d27b)
+                    : weapon == 'Newspaper Whirl'
+                    ? const Color(0xffd4d0c3)
                     : const Color(0xff8cb8c8);
                 return Container(
                   width: 68,
@@ -496,6 +501,14 @@ class UpgradeOverlay extends StatelessWidget {
         return _card('✦', weapon, 'Fires five random-direction bingo balls.', const Color(0xffd8b15f), isFocused);
       case 'Garden Hose':
         return _card('≈', weapon, 'Fires eight water shots clockwise in all directions.', const Color(0xff70b6c4), isFocused);
+      case 'Birdseed Satchel':
+        return _card('❋', weapon, 'Tosses a homing pouch of birdseed at a nearby visitor.', const Color(0xffc7d27b), isFocused);
+      case 'Newspaper Whirl':
+        return _card('▤', weapon, 'Sends a spinning ring of folded papers out from Grampa.', const Color(0xffd4d0c3), isFocused);
+      case 'First Aid Tin':
+        return _card('✚', weapon, 'Slowly restores health over time.', const Color(0xff83c58a), isFocused);
+      case 'Polished Cane':
+        return _card('⌁', weapon, 'Improves damage from all of Grampa’s weapons.', const Color(0xffc28a5c), isFocused);
       default:
         return const SizedBox.shrink();
     }
@@ -507,7 +520,9 @@ class UpgradeOverlay extends StatelessWidget {
         weapon == 'Reading Glasses' ||
         weapon == 'Helping Hand' ||
         weapon == 'Lucky Sweater' ||
-        weapon == 'Silver Watch';
+        weapon == 'Silver Watch' ||
+        weapon == 'First Aid Tin' ||
+        weapon == 'Polished Cane';
     return _Card(
       icon: icon,
       title: _title(weapon),
