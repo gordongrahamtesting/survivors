@@ -34,7 +34,7 @@ class Hud extends StatelessWidget {
         child: Row(
           children: [
             const Text(
-              'GRAMPA',
+              'GRANDPA',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
@@ -44,7 +44,7 @@ class Hud extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             const Text(
-              'SURVIVORS',
+              'SURVIVORS (version 2.6.7)',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -152,6 +152,7 @@ class WeaponBar extends StatelessWidget {
     required this.weapons,
     required this.cooldowns,
     required this.levels,
+    this.slotLimit,
     this.bottom = 13,
     required this.side,
   });
@@ -159,6 +160,7 @@ class WeaponBar extends StatelessWidget {
   final List<String> weapons;
   final Map<String, double> cooldowns;
   final Map<String, int> levels;
+  final int? slotLimit;
   final double bottom;
   final Alignment side;
 
@@ -188,7 +190,9 @@ class WeaponBar extends StatelessWidget {
           Align(
             alignment: side,
             child: Text(
-              title,
+              slotLimit == null
+                  ? title
+                  : '$title  ${weapons.length}/$slotLimit',
               style: const TextStyle(
                 fontSize: 8,
                 fontWeight: FontWeight.bold,
@@ -290,26 +294,267 @@ class WeaponBar extends StatelessWidget {
 }
 
 class PauseBanner extends StatelessWidget {
-  const PauseBanner({super.key});
+  const PauseBanner({super.key, required this.powerUps, required this.levels});
+  final List<String> powerUps;
+  final Map<String, int> levels;
+
   @override
-  Widget build(BuildContext context) => const Center(
-    child: DecoratedBox(
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      constraints: const BoxConstraints(maxWidth: 620, maxHeight: 600),
+      margin: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Color(0xff1a222b),
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        color: const Color(0xff1a222b).withValues(alpha: .98),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xffffc15b), width: 2),
       ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 34, vertical: 22),
-        child: Text(
-          'PAUSED',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 4,
-            color: Color(0xffffc15b),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'PAUSED',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 4,
+              color: Color(0xffffc15b),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'CURRENT POWER-UPS  •  ${powerUps.length}',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: powerUps.map((name) {
+                  final definition = GameContent.find(name);
+                  return Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xff111820),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          definition?.icon ?? '•',
+                          style: const TextStyle(
+                            color: Color(0xffffc15b),
+                            fontSize: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '$name  •  RANK ${levels[name] ?? 1}/5',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                GameContent.description(name),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'PRESS SPACE OR ENTER TO RESUME',
+            style: TextStyle(
+              color: Colors.white54,
+              fontSize: 10,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class BossBriefingOverlay extends StatelessWidget {
+  const BossBriefingOverlay({super.key, required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: ColoredBox(
+      color: const Color(0xff0c1015).withValues(alpha: .92),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 560),
+          margin: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: const Color(0xff1a222b),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xffffc15b), width: 2),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'FINAL BOSS BRIEFING',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xffffc15b),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'The Giant Teen is here! Your run power-ups are gone, but '
+                'Grandpa has a new plan.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, height: 1.5),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'AUTO-LOCK RIFLE  •  WARPLANE AIRSTRIKE EVERY 8 SECONDS',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xffffd681),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Move to dodge the Giant Teen while the rifle and air support '
+                'do the hard work.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, height: 1.5),
+              ),
+              const SizedBox(height: 22),
+              ElevatedButton(
+                onPressed: onContinue,
+                child: const Text('LET’S FINISH THIS'),
+              ),
+            ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+Future<void> _showPowerUpCatalogue(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    backgroundColor: const Color(0xff1a222b),
+    title: const Text(
+      'WEAPONS & POWER-UPS',
+      style: TextStyle(
+        color: Color(0xffffc15b),
+        fontWeight: FontWeight.w900,
+        letterSpacing: 1,
+      ),
+    ),
+    content: SizedBox(
+      width: 560,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _CatalogueHeading('WEAPONS  •  MAX 5 PER RUN'),
+            for (final item in GameContent.definitions.where(
+              (item) => item.kind == ContentKind.weapon,
+            ))
+              _CatalogueItem(item: item),
+            const SizedBox(height: 12),
+            const _CatalogueHeading('PASSIVES  •  MAX 3 PER RUN'),
+            for (final item in GameContent.definitions.where(
+              (item) => item.kind == ContentKind.passive,
+            ))
+              _CatalogueItem(item: item),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('CLOSE'),
+      ),
+    ],
+  ),
+);
+
+class _CatalogueHeading extends StatelessWidget {
+  const _CatalogueHeading(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 4),
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: Color(0xffffc15b),
+        fontWeight: FontWeight.bold,
+        fontSize: 11,
+        letterSpacing: 1,
+      ),
+    ),
+  );
+}
+
+class _CatalogueItem extends StatelessWidget {
+  const _CatalogueItem({required this.item});
+  final ContentDefinition item;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    dense: true,
+    contentPadding: EdgeInsets.zero,
+    leading: SizedBox(
+      width: 28,
+      child: Text(
+        item.icon,
+        style: const TextStyle(color: Colors.white, fontSize: 20),
+      ),
+    ),
+    title: Text(
+      item.name,
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+    ),
+    subtitle: Text(
+      GameContent.description(item.name),
+      style: const TextStyle(color: Colors.white70, height: 1.25),
     ),
   );
 }
@@ -320,58 +565,101 @@ class StartScreenOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-        child: Container(
-          color: const Color(0xff0c1015).withValues(alpha: .94),
-          child: Center(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xff1a222b),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xffffc15b), width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 36),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'GRAMPA SURVIVORS',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 4,
-                        color: Color(0xffffc15b),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Defend the park from unruly visitors!',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        letterSpacing: 1,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xffffc15b),
-                        foregroundColor: const Color(0xff0c1015),
-                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                      ),
-                      onPressed: onStart,
-                      child: const Text(
-                        'CLICK OR PRESS START',
-                        style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5),
-                      ),
-                    ),
-                  ],
+    child: Container(
+      color: const Color(0xff0c1015).withValues(alpha: .94),
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xff1a222b),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xffffc15b), width: 2),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 36),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'GRANDPA SURVIVORS',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 4,
+                    color: Color(0xffffc15b),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Defend the park from unruly visitors!',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    letterSpacing: 1,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'RUN RULES',
+                  style: TextStyle(
+                    color: Color(0xffffc15b),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'MAX 5 WEAPONS  •  MAX 3 PASSIVES\n'
+                  'SURVIVE 15 MINUTES  •  DEFEAT THE FINAL BOSS',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.6,
+                    letterSpacing: .5,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xffffc15b),
+                    foregroundColor: const Color(0xff0c1015),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 16,
+                    ),
+                  ),
+                  onPressed: onStart,
+                  child: const Text(
+                    'CLICK OR PRESS START',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => _showPowerUpCatalogue(context),
+                  icon: const Icon(Icons.menu_book_outlined, size: 18),
+                  label: const Text('VIEW WEAPONS & POWER-UPS'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    textStyle: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: .7,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class GameOverOverlay extends StatelessWidget {
@@ -405,7 +693,7 @@ class GameOverOverlay extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  won ? '20 MINUTES!' : 'GAME OVER',
+                  won ? 'PARK SECURED!' : 'GAME OVER',
                   style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.w900,
@@ -458,12 +746,16 @@ class UpgradeOverlay extends StatelessWidget {
     required this.levels,
     required this.choices,
     required this.selectedIndex,
+    required this.rerollsRemaining,
+    required this.onReroll,
     required this.onChoose,
   });
   final int level;
   final Map<String, int> levels;
   final List<String> choices;
   final int selectedIndex;
+  final int rerollsRemaining;
+  final VoidCallback onReroll;
   final ValueChanged<String> onChoose;
 
   String _title(String weapon) {
@@ -476,45 +768,153 @@ class UpgradeOverlay extends StatelessWidget {
   Widget _choiceCard(String weapon, bool isFocused) {
     switch (weapon) {
       case 'Werthers Originals':
-        return _card('◉', weapon, 'Fires a candy projectile at a nearby enemy.', const Color(0xffd98f4a), isFocused);
+        return _card(
+          '◉',
+          weapon,
+          'Fires a candy projectile at a nearby enemy.',
+          const Color(0xffd98f4a),
+          isFocused,
+        );
       case 'Upgraded Cane':
-        return _card('⌁', weapon, 'Replaces the cane with a longer, wider melee swing.', const Color(0xff77a8bd), isFocused);
+        return _card(
+          '⌁',
+          weapon,
+          'Replaces the cane with a longer, wider melee swing.',
+          const Color(0xff77a8bd),
+          isFocused,
+        );
       case 'Noisy Grandkid':
-        return _card('↻', weapon, 'Launches a slow, loud projectile at a nearby enemy.', const Color(0xffcf6c68), isFocused);
+        return _card(
+          '↻',
+          weapon,
+          'Launches a slow, loud projectile at a nearby enemy.',
+          const Color(0xffcf6c68),
+          isFocused,
+        );
       case 'Canvas Trolleys':
-        return _card('▣', weapon, 'Five carts orbit Grampa and damage enemies on contact; upgrades spin faster.', const Color(0xff91ad83), isFocused);
+        return _card(
+          '▣',
+          weapon,
+          'Five carts orbit grandpa and damage enemies on contact; upgrades spin faster.',
+          const Color(0xff91ad83),
+          isFocused,
+        );
       case 'Thermos Tea':
-        return _card('☕', weapon, 'Targets an enemy and damages enemies in a large hot splash.', const Color(0xffc88c62), isFocused);
+        return _card(
+          '☕',
+          weapon,
+          'Targets an enemy and damages enemies in a large hot splash.',
+          const Color(0xffc88c62),
+          isFocused,
+        );
       case 'Reading Glasses':
-        return _card('⌕', weapon, 'A passive upgrade; currently has no additional combat effect.', const Color(0xff9ca8d4), isFocused);
+        return _card(
+          '⌕',
+          weapon,
+          'A passive upgrade; currently has no additional combat effect.',
+          const Color(0xff9ca8d4),
+          isFocused,
+        );
       case 'Pocket Radio':
-        return _card('♫', weapon, 'Stuns every enemy around Grampa for 2.5 seconds.', const Color(0xffd4b35e), isFocused);
+        return _card(
+          '♫',
+          weapon,
+          'Stuns every enemy around grandpa for 2.5 seconds.',
+          const Color(0xffd4b35e),
+          isFocused,
+        );
       case 'Comfy Slippers':
-        return _card('靴', weapon, 'Increases Grampa’s movement speed.', const Color(0xffb98d68), isFocused);
+        return _card(
+          '靴',
+          weapon,
+          'Increases grandpa’s movement speed.',
+          const Color(0xffb98d68),
+          isFocused,
+        );
       case 'Helping Hand':
-        return _card('☝', weapon, 'Increases the pickup radius for XP and rations.', const Color(0xffd5a56a), isFocused);
+        return _card(
+          '☝',
+          weapon,
+          'Increases the pickup radius for XP and rations.',
+          const Color(0xffd5a56a),
+          isFocused,
+        );
       case 'Lucky Sweater':
-        return _card('♥', weapon, 'Increases maximum health and reduces enemy contact damage.', const Color(0xffd27d88), isFocused);
+        return _card(
+          '♥',
+          weapon,
+          'Increases maximum health and reduces enemy contact damage.',
+          const Color(0xffd27d88),
+          isFocused,
+        );
       case 'Silver Watch':
-        return _card('◷', weapon, 'Reduces weapon cooldowns by 10% per rank.', const Color(0xffb5c5d6), isFocused);
+        return _card(
+          '◷',
+          weapon,
+          'Reduces weapon cooldowns by 10% per rank.',
+          const Color(0xffb5c5d6),
+          isFocused,
+        );
       case 'Bingo Blaster':
-        return _card('✦', weapon, 'Fires five random-direction bingo balls.', const Color(0xffd8b15f), isFocused);
+        return _card(
+          '✦',
+          weapon,
+          'Fires five random-direction bingo balls.',
+          const Color(0xffd8b15f),
+          isFocused,
+        );
       case 'Garden Hose':
-        return _card('≈', weapon, 'Fires eight water shots clockwise in all directions.', const Color(0xff70b6c4), isFocused);
+        return _card(
+          '≈',
+          weapon,
+          'Fires eight water shots clockwise in all directions.',
+          const Color(0xff70b6c4),
+          isFocused,
+        );
       case 'Birdseed Satchel':
-        return _card('❋', weapon, 'Tosses a homing pouch of birdseed at a nearby visitor.', const Color(0xffc7d27b), isFocused);
+        return _card(
+          '❋',
+          weapon,
+          'Tosses a homing pouch of birdseed at a nearby visitor.',
+          const Color(0xffc7d27b),
+          isFocused,
+        );
       case 'Newspaper Whirl':
-        return _card('▤', weapon, 'Sends a spinning ring of folded papers out from Grampa.', const Color(0xffd4d0c3), isFocused);
+        return _card(
+          '▤',
+          weapon,
+          'Sends a spinning ring of folded papers out from grandpa.',
+          const Color(0xffd4d0c3),
+          isFocused,
+        );
       case 'First Aid Tin':
-        return _card('✚', weapon, 'Slowly restores health over time.', const Color(0xff83c58a), isFocused);
+        return _card(
+          '✚',
+          weapon,
+          'Restores 1 health every 30 seconds; ranks improve recovery frequency.',
+          const Color(0xff83c58a),
+          isFocused,
+        );
       case 'Polished Cane':
-        return _card('⌁', weapon, 'Improves damage from all of Grampa’s weapons.', const Color(0xffc28a5c), isFocused);
+        return _card(
+          '⌁',
+          weapon,
+          'Improves damage from all of grandpa’s weapons.',
+          const Color(0xffc28a5c),
+          isFocused,
+        );
       default:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _card(String icon, String weapon, String copy, Color color, bool isFocused) {
+  Widget _card(
+    String icon,
+    String weapon,
+    String copy,
+    Color color,
+    bool isFocused,
+  ) {
     final isPassive =
         weapon == 'Comfy Slippers' ||
         weapon == 'Reading Glasses' ||
@@ -561,7 +961,17 @@ class UpgradeOverlay extends StatelessWidget {
                   letterSpacing: 2,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 4),
+              const Text(
+                'WEAPON RANKS ADD 8% DAMAGE EACH',
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 24),
               Wrap(
                 spacing: 14,
                 runSpacing: 14,
@@ -569,6 +979,25 @@ class UpgradeOverlay extends StatelessWidget {
                 children: List.generate(choices.length, (index) {
                   return _choiceCard(choices[index], index == selectedIndex);
                 }),
+              ),
+              const SizedBox(height: 22),
+              ElevatedButton(
+                onPressed: rerollsRemaining > 0 ? onReroll : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xff3d4652),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 13,
+                  ),
+                ),
+                child: Text(
+                  'REROLL CHOICES  •  $rerollsRemaining LEFT',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                  ),
+                ),
               ),
             ],
           ),

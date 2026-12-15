@@ -10,7 +10,7 @@ class GrandpaSurvivors extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Grampa Survivors',
+      title: 'Grandpa Survivors',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'game_content.dart';
 import 'game_entities.dart';
 import 'enemy_types.dart';
 
@@ -12,6 +13,11 @@ class ArenaPainter extends CustomPainter {
     this.enemies,
     this.orbs,
     this.shots,
+    this.bossProjectiles,
+    this.bossMagicCircles,
+    this.bossRifleBullets,
+    this.bossNukeStrikes,
+    this.elderRescuers,
     this.damageNumbers,
     this.shockwaves,
     this.trolleyHitTimers,
@@ -24,6 +30,7 @@ class ArenaPainter extends CustomPainter {
     this.teaSplashX,
     this.teaSplashY,
     this.weapon,
+    this.bossPhaseActive,
     this.benches,
     this.trees,
     this.hedges,
@@ -37,6 +44,11 @@ class ArenaPainter extends CustomPainter {
   final List<Enemy> enemies;
   final List<Orb> orbs;
   final List<Shot> shots;
+  final List<BossProjectile> bossProjectiles;
+  final List<BossMagicCircle> bossMagicCircles;
+  final List<BossRifleBullet> bossRifleBullets;
+  final List<BossNukeStrike> bossNukeStrikes;
+  final List<ElderRescuer> elderRescuers;
   final List<DamageNumber> damageNumbers;
   final List<Shockwave> shockwaves;
   final List<double> trolleyHitTimers;
@@ -49,6 +61,7 @@ class ArenaPainter extends CustomPainter {
   final double teaSplashX;
   final double teaSplashY;
   final String weapon;
+  final bool bossPhaseActive;
   final List<ParkBench> benches;
   final List<ParkTree> trees;
   final List<ParkHedge> hedges;
@@ -299,6 +312,38 @@ class ArenaPainter extends CustomPainter {
             ..color = const Color(0xfff0d7a0)
             ..strokeWidth = 2,
         );
+      } else if (orb.type == 4) {
+        final pulse = .9 + math.sin(orb.age * 5) * .1;
+        canvas.save();
+        canvas.translate(p.dx, p.dy);
+        canvas.rotate(orb.age * 1.8);
+        canvas.drawCircle(
+          Offset.zero,
+          18 * pulse,
+          Paint()..color = const Color(0xffc36cff).withValues(alpha: .24),
+        );
+        final gem = Path()
+          ..moveTo(0, -11 * pulse)
+          ..lineTo(9 * pulse, 0)
+          ..lineTo(0, 11 * pulse)
+          ..lineTo(-9 * pulse, 0)
+          ..close();
+        canvas.drawPath(gem, Paint()..color = const Color(0xffbb5cff));
+        canvas.drawPath(
+          gem,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = const Color(0xfff0d7ff),
+        );
+        canvas.drawLine(
+          Offset(-5 * pulse, 0),
+          Offset(5 * pulse, 0),
+          Paint()
+            ..color = Colors.white
+            ..strokeWidth = 2,
+        );
+        canvas.restore();
       } else if (orb.type == 2) {
         canvas.drawCircle(
           p,
@@ -366,7 +411,8 @@ class ArenaPainter extends CustomPainter {
             ..strokeWidth = 1,
         );
       } else {
-        final xpPaint = Paint()..color = const Color(0xffa8ffff);
+        final pulse = .92 + math.sin(orb.age * 6) * .08;
+        final xpPaint = Paint()..color = const Color(0xff35f3ff);
         if (orb.pulledToPlayer) {
           final player = at(px, py);
           canvas.drawLine(
@@ -377,11 +423,19 @@ class ArenaPainter extends CustomPainter {
               ..strokeWidth = 2,
           );
         }
-        canvas.drawCircle(p, 8, xpPaint);
         canvas.drawCircle(
           p,
-          18,
-          Paint()..color = xpPaint.color.withValues(alpha: .16),
+          18 * pulse,
+          Paint()..color = xpPaint.color.withValues(alpha: .3),
+        );
+        canvas.drawCircle(p, 9 * pulse, xpPaint);
+        canvas.drawCircle(
+          p,
+          9 * pulse,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = Colors.white,
         );
         canvas.drawLine(
           p + const Offset(-6, 0),
@@ -398,6 +452,41 @@ class ArenaPainter extends CustomPainter {
             ..strokeWidth = 2,
         );
       }
+    }
+    for (final circle in bossMagicCircles) {
+      final p = at(circle.x, circle.y);
+      final progress =
+          1 - circle.warningRemaining / BossMagicCircle.warningDuration;
+      final radius = (.28 + progress * .18) * worldScale;
+      final alpha = circle.warningRemaining > 0
+          ? .45 + progress * .4
+          : circle.activeRemaining / BossMagicCircle.activeDuration;
+      canvas.drawCircle(
+        p,
+        radius,
+        Paint()..color = const Color(0xffe98aff).withValues(alpha: alpha * .2),
+      );
+      canvas.drawCircle(
+        p,
+        radius,
+        Paint()
+          ..color = const Color(0xfff1a4ff).withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4,
+      );
+      canvas.drawCircle(
+        p,
+        radius * .62,
+        Paint()
+          ..color = const Color(0xffbd66e8).withValues(alpha: alpha * .8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      canvas.drawCircle(
+        p,
+        5,
+        Paint()..color = const Color(0xffffd6ff).withValues(alpha: alpha),
+      );
     }
     for (final shot in shots) {
       final p = at(shot.x, shot.y);
@@ -542,10 +631,7 @@ class ArenaPainter extends CustomPainter {
           Paint()
             ..color = const Color(0xffc7d27b).withValues(alpha: .14 * phase),
         );
-        canvas.drawOval(
-          Rect.fromCenter(center: p, width: 13, height: 8),
-          seed,
-        );
+        canvas.drawOval(Rect.fromCenter(center: p, width: 13, height: 8), seed);
         canvas.drawCircle(
           p + const Offset(-3, -1),
           2,
@@ -628,6 +714,43 @@ class ArenaPainter extends CustomPainter {
         );
       }
     }
+    for (final projectile in bossProjectiles) {
+      final p = at(projectile.x, projectile.y);
+      if (projectile.kind == BossProjectileKind.bike) {
+        canvas.save();
+        canvas.translate(p.dx, p.dy);
+        canvas.rotate(math.atan2(projectile.dy, projectile.dx));
+        final wheel = Paint()
+          ..color = const Color(0xff29283a)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5;
+        canvas.drawCircle(const Offset(-8, 3), 4, wheel);
+        canvas.drawCircle(const Offset(8, 3), 4, wheel);
+        canvas.drawLine(
+          const Offset(-8, 3),
+          const Offset(7, 3),
+          Paint()
+            ..color = const Color(0xffffa46b)
+            ..strokeWidth = 4,
+        );
+        canvas.drawLine(
+          const Offset(-2, 2),
+          const Offset(3, -6),
+          Paint()
+            ..color = const Color(0xffffd09b)
+            ..strokeWidth = 2,
+        );
+        canvas.restore();
+      } else {
+        canvas.drawCircle(
+          p,
+          12,
+          Paint()..color = const Color(0xffff76dc).withValues(alpha: .3),
+        );
+        canvas.drawCircle(p, 5, Paint()..color = const Color(0xffffb1ed));
+        canvas.drawCircle(p, 2, Paint()..color = Colors.white);
+      }
+    }
     for (final shockwave in shockwaves) {
       final progress = 1 - shockwave.life / 2.4;
       final center = at(shockwave.x, shockwave.y);
@@ -654,6 +777,12 @@ class ArenaPainter extends CustomPainter {
     }
     for (final e in enemies) {
       final p = at(e.x, e.y);
+      if (e.isElite || e.isBoss) {
+        canvas.save();
+        canvas.translate(p.dx, p.dy);
+        canvas.scale(e.isBoss ? 1.8 : 1.35);
+        canvas.translate(-p.dx, -p.dy);
+      }
       if (e.type == EnemyType.scooterTeen) {
         canvas.save();
         canvas.translate(p.dx, p.dy);
@@ -668,16 +797,23 @@ class ArenaPainter extends CustomPainter {
           : e.type == EnemyType.goth
           ? const Color(0xff536b80)
           : const Color(0xffb86a65);
+      final enemyColor = e.isBoss ? const Color(0xff7b3b91) : color;
       canvas.drawCircle(
         p,
         stunned ? 20 : 16,
         Paint()
-          ..color = (stunned ? const Color(0xffffe29a) : color).withValues(
-            alpha: stunned ? .24 : .16,
-          ),
+          ..color =
+              (e.isBoss
+                      ? const Color(0xffff76dc)
+                      : e.isElite
+                      ? const Color(0xffd778f2)
+                      : stunned
+                      ? const Color(0xffffe29a)
+                      : enemyColor)
+                  .withValues(alpha: stunned ? .24 : .16),
       );
       final body = Paint()
-        ..color = stunned ? color.withValues(alpha: .7) : color;
+        ..color = stunned ? enemyColor.withValues(alpha: .7) : enemyColor;
       if (e.type == EnemyType.scooterTeen) {
         canvas.drawOval(
           Rect.fromCenter(
@@ -805,6 +941,51 @@ class ArenaPainter extends CustomPainter {
           Paint()..color = const Color(0xffffe29a),
         );
       }
+      if (e.isElite || e.isBoss) {
+        final barWidth = e.isBoss ? 52.0 : 30.0;
+        final healthWidth = barWidth * (e.hp / e.maxHp).clamp(0.0, 1.0);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: p + Offset(0, e.isBoss ? -43 : -31),
+              width: barWidth + 4,
+              height: e.isBoss ? 7 : 5,
+            ),
+            const Radius.circular(3),
+          ),
+          Paint()..color = const Color(0xff41243f),
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(
+              p.dx - barWidth / 2,
+              p.dy - (e.isBoss ? 46.5 : 33.5),
+              healthWidth,
+              e.isBoss ? 7 : 5,
+            ),
+            const Radius.circular(3),
+          ),
+          Paint()
+            ..color = e.isBoss
+                ? const Color(0xffff76dc)
+                : const Color(0xffd778f2),
+        );
+      }
+      if (e.isBoss && e.emoteTimer > 2.2) {
+        final emote = TextPainter(
+          text: const TextSpan(
+            text: '6 7',
+            style: TextStyle(
+              color: Color(0xffffed8a),
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        emote.paint(canvas, p + Offset(-emote.width / 2, e.isBoss ? -73 : -52));
+      }
       if (e.type == EnemyType.scooterTeen) {
         final wheel = Paint()
           ..color = const Color(0xff24313b)
@@ -880,6 +1061,157 @@ class ArenaPainter extends CustomPainter {
         );
       }
       if (e.type == EnemyType.scooterTeen) canvas.restore();
+      if (e.isElite || e.isBoss) canvas.restore();
+    }
+    for (final rescuer in elderRescuers) {
+      final p = at(rescuer.x, rescuer.y);
+      final stride = math.sin(walkTime * 2 + rescuer.index) * 2;
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.scale(2.4);
+      canvas.translate(-p.dx, -p.dy);
+      canvas.drawCircle(
+        p,
+        13,
+        Paint()..color = const Color(0xffffd66b).withValues(alpha: .28),
+      );
+      canvas.drawLine(
+        p + Offset(-3, 5 + stride),
+        p + Offset(-5, 10 + stride),
+        Paint()
+          ..color = const Color(0xff303238)
+          ..strokeWidth = 2,
+      );
+      canvas.drawLine(
+        p + Offset(3, 5 - stride),
+        p + Offset(5, 10 - stride),
+        Paint()
+          ..color = const Color(0xff303238)
+          ..strokeWidth = 2,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: p + const Offset(0, 3), width: 10, height: 11),
+        Paint()
+          ..color = Color.lerp(
+            const Color(0xff75956b),
+            const Color(0xffa98465),
+            (rescuer.index % 5) / 4,
+          )!,
+      );
+      canvas.drawCircle(
+        p + const Offset(0, -5),
+        5,
+        Paint()..color = const Color(0xffe5b789),
+      );
+      canvas.drawArc(
+        Rect.fromCenter(center: p + const Offset(0, -9), width: 12, height: 8),
+        math.pi,
+        math.pi,
+        false,
+        Paint()
+          ..color = const Color(0xff62605a)
+          ..strokeWidth = 3
+          ..style = PaintingStyle.stroke,
+      );
+      canvas.drawLine(
+        p + const Offset(-5, 1),
+        p + const Offset(-8, -2),
+        Paint()
+          ..color = const Color(0xffe5b789)
+          ..strokeWidth = 2,
+      );
+      canvas.drawLine(
+        p + const Offset(5, 1),
+        p + const Offset(8, -2),
+        Paint()
+          ..color = const Color(0xffe5b789)
+          ..strokeWidth = 2,
+      );
+      canvas.restore();
+    }
+    for (final bullet in bossRifleBullets) {
+      final p = at(bullet.x, bullet.y);
+      final dx = bullet.target.x - bullet.x;
+      final dy = bullet.target.y - bullet.y;
+      final angle = math.atan2(dy, dx);
+      final tail = Offset(math.cos(angle), math.sin(angle)) * 22;
+      canvas.drawLine(
+        p - tail,
+        p,
+        Paint()
+          ..color = const Color(0xffffd681).withValues(alpha: .8)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(p, 4, Paint()..color = const Color(0xfffff2c7));
+    }
+    for (final strike in bossNukeStrikes) {
+      final target = at(strike.target.x, strike.target.y);
+      if (!strike.detonated) {
+        final progress = (strike.age / GameContent.bossNukeFlightDuration)
+            .clamp(0.0, 1.0);
+        final plane = target + Offset((progress - .5) * 190, -worldScale * .62);
+        canvas.save();
+        canvas.translate(plane.dx, plane.dy);
+        final planePath = Path()
+          ..moveTo(-24, 0)
+          ..lineTo(-7, -3)
+          ..lineTo(-3, -13)
+          ..lineTo(2, -13)
+          ..lineTo(5, -3)
+          ..lineTo(23, 0)
+          ..lineTo(5, 3)
+          ..lineTo(2, 10)
+          ..lineTo(-3, 10)
+          ..lineTo(-7, 3)
+          ..close();
+        canvas.drawPath(planePath, Paint()..color = const Color(0xffe6edf2));
+        canvas.drawLine(
+          const Offset(-17, 0),
+          const Offset(16, 0),
+          Paint()
+            ..color = const Color(0xff55616b)
+            ..strokeWidth = 2,
+        );
+        canvas.restore();
+        final bomb = Offset(
+          target.dx,
+          target.dy - worldScale * .55 * (1 - progress),
+        );
+        canvas.drawCircle(bomb, 8, Paint()..color = const Color(0xff31343a));
+        canvas.drawCircle(
+          bomb,
+          8,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = const Color(0xffffe29a),
+        );
+      } else {
+        final progress = 1 - strike.explosionRemaining / .8;
+        final radius = 30 + progress * 150;
+        final alpha = (strike.explosionRemaining / .8).clamp(0.0, 1.0);
+        canvas.drawCircle(
+          target,
+          radius,
+          Paint()
+            ..color = const Color(0xffffbd59).withValues(alpha: .3 * alpha),
+        );
+        canvas.drawCircle(
+          target,
+          radius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 10
+            ..color = const Color(0xffffe29a).withValues(alpha: alpha),
+        );
+        canvas.drawCircle(
+          target,
+          radius * .55,
+          Paint()
+            ..color = const Color(0xfffff1b3).withValues(alpha: .35 * alpha),
+        );
+      }
     }
     final g = at(px, py);
     if (teaSplashTimer > 0) {
@@ -1074,18 +1406,70 @@ class ArenaPainter extends CustomPainter {
       13 + hitPulse * 1.5,
       Paint()..color = const Color(0xffe5b789),
     );
-    final cap = Paint()..color = const Color(0xff62605a);
-    canvas.drawOval(
-      Rect.fromCenter(center: g + const Offset(0, -27), width: 29, height: 9),
-      cap,
-    );
-    canvas.drawArc(
-      Rect.fromCenter(center: g + const Offset(0, -26), width: 22, height: 13),
-      math.pi,
-      math.pi,
-      false,
-      cap..style = PaintingStyle.fill,
-    );
+    if (bossPhaseActive) {
+      canvas.save();
+      canvas.translate(g.dx, g.dy - 28);
+      canvas.rotate(-.16);
+      final beret = Path()
+        ..moveTo(-16, 3)
+        ..quadraticBezierTo(-19, -6, -7, -10)
+        ..quadraticBezierTo(4, -15, 14, -5)
+        ..quadraticBezierTo(19, 0, 15, 4)
+        ..close();
+      canvas.drawPath(beret, Paint()..color = const Color(0xff3f5738));
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, 3), width: 34, height: 7),
+        Paint()..color = const Color(0xff293a27),
+      );
+      canvas.drawCircle(
+        const Offset(5, -8),
+        2.4,
+        Paint()..color = const Color(0xffd5b66a),
+      );
+      canvas.restore();
+
+      final warpaint = Paint()
+        ..color = const Color(0xff405d36)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        g + const Offset(-10, -12),
+        g + const Offset(-4, -9),
+        warpaint,
+      );
+      canvas.drawLine(
+        g + const Offset(4, -9),
+        g + const Offset(10, -12),
+        warpaint,
+      );
+      canvas.drawLine(
+        g + const Offset(-8, -8),
+        g + const Offset(-4, -7),
+        warpaint..strokeWidth = 2,
+      );
+      canvas.drawLine(
+        g + const Offset(4, -7),
+        g + const Offset(8, -8),
+        warpaint,
+      );
+    } else {
+      final cap = Paint()..color = const Color(0xff62605a);
+      canvas.drawOval(
+        Rect.fromCenter(center: g + const Offset(0, -27), width: 29, height: 9),
+        cap,
+      );
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: g + const Offset(0, -26),
+          width: 22,
+          height: 13,
+        ),
+        math.pi,
+        math.pi,
+        false,
+        cap..style = PaintingStyle.fill,
+      );
+    }
     canvas.drawCircle(
       g + const Offset(-5, -17),
       2,
@@ -1096,45 +1480,77 @@ class ArenaPainter extends CustomPainter {
       2,
       Paint()..color = Colors.black87,
     );
-    final cane = Paint()
-      ..color = const Color(0xff9f6b49)
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    final caneAngle = swingTimer > 0 ? swingAngle - math.atan2(21, 13) : 0.0;
-    canvas.save();
-    canvas.translate(g.dx, g.dy);
-    canvas.rotate(caneAngle);
-    canvas.drawLine(Offset(14, 3 - stride), Offset(27, 24 - stride), cane);
-    canvas.drawArc(
-      Rect.fromCircle(center: const Offset(12, 0), radius: 6),
-      -.3,
-      2.4,
-      false,
-      cane,
-    );
-    canvas.restore();
-    if (swingTimer > 0) {
-      final reach = weapon == 'Upgraded Cane' ? 45.0 : 35.0;
-      final swing = Paint()
-        ..color = const Color(0xffc28a5c)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = weapon == 'Upgraded Cane' ? 7 : 5
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(
-        Rect.fromCircle(center: g, radius: reach),
-        swingAngle - 1.15,
-        2.3,
-        false,
-        swing,
+    if (bossPhaseActive) {
+      Enemy? boss;
+      for (final enemy in enemies) {
+        if (enemy.isBoss) {
+          boss = enemy;
+          break;
+        }
+      }
+      final bossPosition = boss == null
+          ? g + const Offset(0, -1)
+          : at(boss.x, boss.y);
+      canvas.save();
+      canvas.translate(g.dx, g.dy - 4);
+      canvas.rotate(math.atan2(bossPosition.dy - g.dy, bossPosition.dx - g.dx));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(7, -5, 28, 10),
+          const Radius.circular(3),
+        ),
+        Paint()..color = const Color(0xff333c46),
       );
-      if (weapon == 'Upgraded Cane') {
+      canvas.drawRect(
+        const Rect.fromLTWH(22, -2, 20, 4),
+        Paint()..color = const Color(0xffaeb9c4),
+      );
+      canvas.drawRect(
+        const Rect.fromLTWH(13, 4, 5, 9),
+        Paint()..color = const Color(0xff805d42),
+      );
+      canvas.restore();
+    } else {
+      final cane = Paint()
+        ..color = const Color(0xff9f6b49)
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round;
+      final caneAngle = swingTimer > 0 ? swingAngle - math.atan2(21, 13) : 0.0;
+      canvas.save();
+      canvas.translate(g.dx, g.dy);
+      canvas.rotate(caneAngle);
+      canvas.drawLine(Offset(14, 3 - stride), Offset(27, 24 - stride), cane);
+      canvas.drawArc(
+        Rect.fromCircle(center: const Offset(12, 0), radius: 6),
+        -.3,
+        2.4,
+        false,
+        cane,
+      );
+      canvas.restore();
+      if (swingTimer > 0) {
+        final reach = weapon == 'Upgraded Cane' ? 45.0 : 35.0;
+        final swing = Paint()
+          ..color = const Color(0xffc28a5c)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = weapon == 'Upgraded Cane' ? 7 : 5
+          ..strokeCap = StrokeCap.round;
         canvas.drawArc(
           Rect.fromCircle(center: g, radius: reach),
-          swingAngle + math.pi - 1.15,
+          swingAngle - 1.15,
           2.3,
           false,
           swing,
         );
+        if (weapon == 'Upgraded Cane') {
+          canvas.drawArc(
+            Rect.fromCircle(center: g, radius: reach),
+            swingAngle + math.pi - 1.15,
+            2.3,
+            false,
+            swing,
+          );
+        }
       }
     }
     canvas.drawCircle(
